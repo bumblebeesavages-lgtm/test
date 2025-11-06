@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Paneli - Matematik Uygulaması</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            background-color: #F7F7F7;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        /* Vector görseli için arka plan */
+        body.vector-mode {
+            background-image: url('https://i.imgur.com/A3T0T1y.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            width: 98%;
+        }
+
+        .content-wrapper {
+            display: grid;
+            grid-template-columns: 6fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            min-height: 500px;
+            height: auto;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        body.vector-mode .question-card {
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .question-image-container {
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            margin-bottom: 25px;
+            padding-left: 0;
+            margin-left: -10px;
+            overflow: visible;
+            flex-shrink: 0;
+            max-height: none;
+            min-height: 200px;
+            flex-grow: 1;
+        }
+
+        .question-image {
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 80vh;
+            object-fit: contain;
+            border-radius: 8px;
+            margin-left: 0;
+            -webkit-user-drag: none;
+            -khtml-user-drag: none;
+            -moz-user-drag: none;
+            -o-user-drag: none;
+            user-drag: none;
+            pointer-events: none;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            flex-shrink: 0;
+            margin-top: auto;
+            padding-top: 5px;
+        }
+
+        .option {
+            padding: 16px 24px;
+            background: #F4F6F8;
+            border: none;
+            border-radius: 10px;
+            text-align: left;
+            font-size: 21px; /* 21px olarak ayarlandı */
+            font-weight: 400;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            position: relative;
+        }
+
+        body.vector-mode .option {
+            background: #F4F6F8;
+            color: #333;
+        }
+
+        .option:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        body.vector-mode .option:hover {
+            background: #e9ecef;
+        }
+
+        .option.correct {
+            background: #20B2AA;
+            color: white;
+        }
+
+        body.vector-mode .option.correct {
+            background: #20B2AA !important;
+            color: white !important;
+        }
+
+        .option.incorrect {
+            background: #E52B50;
+            color: white;
+        }
+
+        body.vector-mode .option.incorrect {
+            background: #E52B50 !important;
+            color: white !important;
+        }
+
+        .option:disabled {
+            cursor: not-allowed;
+            opacity: 0.9;
+        }
+
+        .option:disabled:hover {
+            transform: none;
+        }
+
+        .show-solution-btn {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        body.vector-mode .show-solution-btn {
+            background: rgba(0, 0, 0, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+        }
+
+        .show-solution-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Solution Modal */
+        .solution-modal {
+            background: white;
+            border-radius: 15px;
+            width: 90vw;
+            height: 90vh;
+            max-width: 1400px;
+            max-height: 900px;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes slideUp {
+            from { 
+                opacity: 0;
+                transform: translate(-50%, -40%);
+            }
+            to { 
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .solution-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: #007bff;
+            color: white;
+            border-radius: 15px 15px 0 0;
+            flex-shrink: 0;
+        }
+
+        .solution-title {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .close-solution-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .close-solution-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .solution-content {
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow: hidden;
+        }
+
+        .solution-image {
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: calc(100% - 60px);
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .solution-actions {
+            display: none;
+        }
+
+        /* TEST PANELİ */
+        .test-panel {
+            background: #F7F7F7;
+            border-radius: 12px;
+            padding: 25px;
+            height: fit-content;
+            min-height: 500px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 400px;
+        }
+
+        body.vector-mode .test-panel {
+            background: rgba(247, 247, 247, 0.95);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-title {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 20px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        /* OPTİK FORM STİLLERİ */
+        .optical-form-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .optical-form-grid::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .optical-form-grid::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .optical-form-grid::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        .optical-form-grid::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        .optical-form-item {
+            background: white;
+            border-radius: 8px;
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+            min-height: 60px;
+            cursor: pointer;
+        }
+
+        .optical-form-item.current {
+            background-color: #E3F2FD;
+            border: 2px solid #039EFC;
+        }
+
+        .optical-form-question-number {
+            font-size: 16px;
+            font-weight: 600;
+            color: #495057;
+            min-width: 70px;
+        }
+
+        .optical-form-options {
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+            flex: 1;
+            pointer-events: none;
+        }
+
+        .optical-option {
+            flex: 1;
+            padding: 10px 5px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 50%;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            min-width: 40px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 1;
+        }
+
+        .optical-option.selected {
+            background: #039EFC;
+            color: white;
+            border-color: #039EFC;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: #F7F7F7;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        body.vector-mode .navigation {
+            background: rgba(247, 247, 247, 0.95);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-btn {
+            background: linear-gradient(to right, #1e88e5, #1565c0);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            font-size: 16px;
+        }
+
+        .nav-btn:hover {
+            background: linear-gradient(to right, #1976d2, #0d47a1);
+            transform: translateY(-1px);
+        }
+
+        .nav-btn:disabled {
+            background: #adb5bd;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-info {
+            font-size: 18px;
+            font-weight: 600;
+            color: #495057;
+            text-align: center;
+        }
+
+        .finish-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            font-size: 16px;
+        }
+
+        .finish-btn:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+        }
+
+        .vector-toggle-btn {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-size: 24px;
+            margin-top: 15px;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .vector-toggle-btn:hover {
+            background: linear-gradient(to right, #2575fc, #6a11cb);
+            transform: translateY(-2px);
+        }
+
+        /* Analiz Sayfası Stilleri */
+        .analysis-container {
+            display: none;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .analysis-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .analysis-header h2 {
+            font-size: 28px;
+            color: #495057;
+            margin-bottom: 15px;
+        }
+
+        .analysis-stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px 25px;
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .correct-stat .stat-value {
+            color: #0FAA9F;
+        }
+
+        .incorrect-stat .stat-value {
+            color: #FD5F51;
+        }
+
+        .success-rate-stat {
+            position: relative;
+        }
+
+        .circle-chart {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #f0f0f0;
+            position: relative;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .circle-chart-progress {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(#0FAA9F 0% var(--progress, 0%), #f0f0f0 var(--progress, 0%) 100%);
+            transition: --progress 0.5s ease;
+        }
+
+        .circle-chart-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .analysis-question-item {
+            background: #F4F6F8;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analysis-question-item:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+
+        .analysis-question-item.correct {
+            border-color: #0FAA9F;
+        }
+
+        .analysis-question-item.incorrect {
+            border-color: #FD5F51;
+        }
+
+        .analysis-question-number {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .analysis-question-image {
+            width: 100%;
+            max-width: 100%;
+            height: 120px;
+            object-fit: contain;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .analysis-question-status {
+            font-size: 14px;
+            opacity: 0.9;
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: white;
+            font-weight: 500;
+            margin-top: 5px;
+        }
+
+        .analysis-question-item.correct .analysis-question-status {
+            background-color: #0FAA9F;
+        }
+
+        .analysis-question-item.incorrect .analysis-question-status {
+            background-color: #FD5F51;
+        }
+
+        .analysis-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        /* Soru inceleme modalı */
+        .question-review-modal {
+            background: white;
+            border-radius: 15px;
+            width: 90vw;
+            height: 90vh;
+            max-width: 1400px;
+            max-height: 900px;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1001;
+        }
+
+        .question-review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: #007bff;
+            color: white;
+            border-radius: 15px 15px 0 0;
+            flex-shrink: 0;
+        }
+
+        .question-review-title {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .close-question-review-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .close-question-review-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .question-review-content {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .question-review-image-container {
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            margin-bottom: 25px;
+            flex-shrink: 0;
+        }
+
+        .question-review-image {
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 50vh;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .question-review-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .question-review-option {
+            padding: 16px 24px;
+            background: #F4F6F8;
+            border: none;
+            border-radius: 10px;
+            text-align: left;
+            font-size: 21px; /* 21px olarak ayarlandı */
+            font-weight: 400;
+            width: 100%;
+            position: relative;
+        }
+
+        .question-review-option.correct {
+            background: #20B2AA;
+            color: white;
+        }
+
+        .question-review-option.incorrect {
+            background: #E52B50;
+            color: white;
+        }
+
+        .question-review-solution-btn {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #333;
+            color: white;
+            border: 1px solid #333;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .question-review-solution-btn:hover {
+            background: #555;
+            border-color: #555;
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .back-to-analysis-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #fd5c63;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(253, 92, 99, 0.3);
+            z-index: 999;
+            display: none;
+        }
+
+        .back-to-analysis-btn:hover {
+            background: #e04a52;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(253, 92, 99, 0.4);
+        }
+
+        .exam-completed-alert {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .alert-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .alert-content h3 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .alert-content p {
+            font-size: 16px;
+            margin-bottom: 25px;
+            color: #6c757d;
+        }
+
+        .alert-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        /* Tablet (768px altı) */
+        @media (max-width: 768px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+            }
+            
+            .test-panel {
+                width: 100%;
+                min-height: auto;
+            }
+            
+            .question-image-container {
+                justify-content: center;
+                max-height: none;
+                margin-left: 0;
+            }
+            
+            .question-image {
+                max-height: 70vh;
+            }
+            
+            .question-card {
+                min-height: 450px;
+            }
+            
+            .analysis-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .analysis-question-image {
+                height: 100px;
+            }
+            
+            .analysis-question-item {
+                min-height: 180px;
+            }
+            
+            .solution-modal {
+                width: 95vw;
+                height: 95vh;
+            }
+            
+            .solution-content {
+                padding: 15px;
+            }
+            
+            .solution-header {
+                padding: 15px 20px;
+            }
+            
+            .question-review-modal {
+                width: 95vw;
+                height: 95vh;
+            }
+            
+            .question-review-image-container {
+                justify-content: flex-start;
+            }
+            
+            /* Tablet yazı boyutu: 19px */
+            .option {
+                padding: 14px 20px;
+                font-size: 19px;
+            }
+            
+            .question-review-option {
+                padding: 14px 20px;
+                font-size: 19px;
+            }
+        }
+
+        /* Mobil (480px altı) */
+        @media (max-width: 480px) {
+            .question-image-container {
+                max-height: none;
+                margin-bottom: 15px;
+                margin-left: 0;
+            }
+            
+            .question-image {
+                max-height: 50vh;
+            }
+            
+            .question-card {
+                min-height: 350px;
+                padding: 20px;
+            }
+            
+            /* Mobil yazı boyutu: 17px */
+            .option {
+                padding: 12px 18px;
+                font-size: 17px;
+            }
+            
+            .question-review-option {
+                padding: 12px 18px;
+                font-size: 17px;
+            }
+            
+            .options {
+                padding-top: 5px;
+            }
+            
+            .solution-modal {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .analysis-stats {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .stat-item {
+                width: 100%;
+                max-width: 200px;
+            }
+            
+            .analysis-question-image {
+                height: 80px;
+            }
+            
+            .analysis-question-item {
+                min-height: 140px;
+            }
+            
+            .back-to-analysis-btn {
+                bottom: 15px;
+                right: 15px;
+                padding: 8px 16px;
+                font-size: 13px;
+            }
+            
+            .question-review-modal {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .question-review-image {
+                max-height: 35vh;
+            }
+            
+            .question-review-image-container {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="content-wrapper">
+            <div class="question-card" id="questionCard">
+                <div class="question-image-container">
+                    <img id="questionImage" src="https://i.imgur.com/2xyo3xn.png" alt="Soru görseli" class="question-image">
+                </div>
+                
+                <div class="options" id="optionsContainer">
+                    <!-- Options will be loaded dynamically -->
+                </div>
+            </div>
+
+            <div class="test-panel">
+                <div class="panel-title">Optik Form</div>
+                <div class="optical-form-grid" id="opticalFormGrid">
+                    <!-- Optik form öğeleri buraya dinamik olarak eklenecek -->
+                </div>
+                <button class="vector-toggle-btn" id="vectorToggleBtn" title="Arka Planı Aç/Kapat">🎨</button>
+            </div>
+        </div>
+
+        <div class="navigation">
+            <button class="nav-btn" id="prevBtn">← Önceki Soru</button>
+            
+            <div class="progress-info">
+                <span id="solvedCount">0</span> / <span id="totalQuestions">8</span> Soru Çözüldü
+                <br>
+                <small>İlerleme: <span id="progressPercent">0%</span></small>
+            </div>
+            
+            <button class="finish-btn" id="finishBtn">Sınavı Bitir</button>
+            
+            <button class="nav-btn" id="nextBtn">Sonraki Soru →</button>
+        </div>
+
+        <!-- Analiz Sayfası -->
+        <div class="analysis-container" id="analysisContainer">
+            <div class="analysis-header">
+                <h2>Sınav Karnesi</h2>
+                <div class="analysis-stats">
+                    <div class="stat-item correct-stat">
+                        <div class="stat-value" id="correctCount">0</div>
+                        <div class="stat-label">Doğru Cevap</div>
+                    </div>
+                    <div class="stat-item incorrect-stat">
+                        <div class="stat-value" id="incorrectCount">0</div>
+                        <div class="stat-label">Yanlış Cevap</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalCount">8</div>
+                        <div class="stat-label">Toplam Soru</div>
+                    </div>
+                    <div class="stat-item success-rate-stat">
+                        <div class="circle-chart">
+                            <div class="circle-chart-progress" id="circleChartProgress"></div>
+                            <div class="circle-chart-value" id="circleChartValue">0%</div>
+                        </div>
+                        <div class="stat-label">Başarı Oranı</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="analysis-grid" id="analysisGrid">
+                <!-- Analiz soru öğeleri buraya dinamik olarak eklenecek -->
+            </div>
+            
+            <div class="analysis-actions">
+                <button class="nav-btn" id="backToTestBtn">Teste Dön</button>
+                <button class="finish-btn" id="closeAnalysisBtn">Kapat</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analize Geri Dön Butonu -->
+    <button class="back-to-analysis-btn" id="backToAnalysisBtn">Analize Geri Dön</button>
+
+    <!-- Solution Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="solution-modal">
+            <div class="solution-header">
+                <div class="solution-title">Çözüm</div>
+                <button class="close-solution-btn" id="closeSolutionBtn">✕</button>
+            </div>
+            <div class="solution-content" id="solutionContent">
+                <img id="solutionImage" src="" alt="Çözüm" class="solution-image">
+            </div>
+        </div>
+    </div>
+
+    <!-- Soru İnceleme Modalı -->
+    <div class="modal-overlay" id="questionReviewOverlay">
+        <div class="question-review-modal">
+            <div class="question-review-header">
+                <div class="question-review-title">Soru İnceleme</div>
+                <button class="close-question-review-btn" id="closeQuestionReviewBtn">✕ Kapat</button>
+            </div>
+            <div class="question-review-content">
+                <div class="question-review-image-container">
+                    <img id="questionReviewImage" src="" alt="Soru görseli" class="question-review-image">
+                </div>
+                
+                <div class="question-review-options" id="questionReviewOptions">
+                    <!-- Options will be loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // localStorage anahtarları
+        const STORAGE_KEYS = {
+            USER_ANSWERS: 'mathApp_userAnswers',
+            SOLVED_QUESTIONS: 'mathApp_solvedQuestions',
+            EXAM_COMPLETED: 'mathApp_examCompleted',
+            CORRECT_COUNT: 'mathApp_correctCount',
+            INCORRECT_COUNT: 'mathApp_incorrectCount'
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const finishBtn = document.getElementById('finishBtn');
+            const solvedCount = document.getElementById('solvedCount');
+            const progressPercent = document.getElementById('progressPercent');
+            const totalQuestions = document.getElementById('totalQuestions');
+            const questionImage = document.getElementById('questionImage');
+            const optionsContainer = document.getElementById('optionsContainer');
+            const modalOverlay = document.getElementById('modalOverlay');
+            const solutionContent = document.getElementById('solutionContent');
+            const solutionImage = document.getElementById('solutionImage');
+            const closeSolutionBtn = document.getElementById('closeSolutionBtn');
+            const vectorToggleBtn = document.getElementById('vectorToggleBtn');
+            
+            // Analiz sayfası elementleri
+            const analysisContainer = document.getElementById('analysisContainer');
+            const analysisGrid = document.getElementById('analysisGrid');
+            const correctCountElement = document.getElementById('correctCount');
+            const incorrectCountElement = document.getElementById('incorrectCount');
+            const totalCountElement = document.getElementById('totalCount');
+            const circleChartProgress = document.getElementById('circleChartProgress');
+            const circleChartValue = document.getElementById('circleChartValue');
+            const backToTestBtn = document.getElementById('backToTestBtn');
+            const closeAnalysisBtn = document.getElementById('closeAnalysisBtn');
+            
+            // Analize geri dön butonu
+            const backToAnalysisBtn = document.getElementById('backToAnalysisBtn');
+            
+            // Soru inceleme modalı elementleri
+            const questionReviewOverlay = document.getElementById('questionReviewOverlay');
+            const questionReviewImage = document.getElementById('questionReviewImage');
+            const questionReviewOptions = document.getElementById('questionReviewOptions');
+            const closeQuestionReviewBtn = document.getElementById('closeQuestionReviewBtn');
+            
+            // Optik form elementi
+            const opticalFormGrid = document.getElementById('opticalFormGrid');
+            
+            let currentQuestion = 1;
+            const totalQuestionsCount = 8;
+            let userAnswers = new Array(totalQuestionsCount).fill(null);
+            let solvedQuestions = 0;
+            let isAnalysisMode = false;
+
+            // Vector modu toggle
+            vectorToggleBtn.addEventListener('click', function() {
+                document.body.classList.toggle('vector-mode');
+            });
+
+            // İÇERİK KORUMA SİSTEMİ - SESSİZ
+            function enableContentProtection() {
+                // Sağ tıklamayı sessizce engelle
+                document.addEventListener('contextmenu', function(e) {
+                    e.preventDefault();
+                    return false;
+                });
+                
+                // Metin seçimini sessizce engelle
+                document.addEventListener('selectstart', function(e) {
+                    e.preventDefault();
+                    return false;
+                });
+                
+                // Görsel sürüklemeyi sessizce engelle
+                document.addEventListener('dragstart', function(e) {
+                    if (e.target.tagName === 'IMG') {
+                        e.preventDefault();
+                        return false;
+                    }
+                });
+                
+                // Klavye kısayollarını sessizce engelle
+                document.addEventListener('keydown', function(e) {
+                    // Ctrl, Cmd tuş kombinasyonları
+                    if (e.ctrlKey || e.metaKey) {
+                        // Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+A, Ctrl+S, Ctrl+P, Ctrl+U
+                        if (e.keyCode === 67 || e.keyCode === 86 || e.keyCode === 88 || 
+                            e.keyCode === 65 || e.keyCode === 83 || e.keyCode === 80 || 
+                            e.keyCode === 85) {
+                            e.preventDefault();
+                            return false;
+                        }
+                    }
+                    
+                    // F12 (Developer Tools)
+                    if (e.keyCode === 123) {
+                        e.preventDefault();
+                        return false;
+                    }
+                });
+                
+                // Görüntü üzerinde sağ tıklama koruması
+                const images = document.querySelectorAll('img');
+                images.forEach(img => {
+                    img.setAttribute('oncontextmenu', 'return false;');
+                    img.setAttribute('ondragstart', 'return false;');
+                });
+            }
+            
+            // Koruma sistemini sessizce etkinleştir
+            enableContentProtection();
+
+            // Soru verileri - her soru bağımsız
+            const questions = [
+                {
+                    id: 1,
+                    image: "https://i.imgur.com/2xyo3xn.png",
+                    solutionImage: "https://i.imgur.com/2xyo3xn.png",
+                    options: ["A) 12", "B) 15", "C) 18", "D) 19"],
+                    correctAnswer: "A"
+                },
+                {
+                    id: 2,
+                    image: "https://i.imgur.com/GITDSDU.png",
+                    solutionImage: "https://i.imgur.com/CmGXyAX.png",
+                    options: ["A) I ve II", "B) I ve III", "C) II ve III", "D) III ve V"],
+                    correctAnswer: "C"
+                },
+                {
+                    id: 3,
+                    image: "https://i.imgur.com/yjb546a.png",
+                    solutionImage: "https://i.imgur.com/gZGpxvb.png",
+                    options: ["A) kullanışlı", "B) doğru şıkta bu buton mevcut", "C) Çözüm butonları", "D) modalını açabilirsiniz"],
+                    correctAnswer: "B"
+                },
+                {
+                    id: 4,
+                    image: "https://i.imgur.com/d7PruV4.png", 
+                    solutionImage: "https://i.imgur.com/d7PruV4.png",
+                    options: ["A) 24", "B) 30", "C) 36", "D) 42"],
+                    correctAnswer: "B"
+                },
+                {
+                    id: 5,
+                    image: "https://i.imgur.com/d7PruV4.png",
+                    solutionImage: "https://i.imgur.com/d7PruV4.png",
+                    options: ["A) 48", "B) 54", "C) 60", "D) 64"],
+                    correctAnswer: "A"
+                },
+                {
+                    id: 6,
+                    image: "https://i.imgur.com/d7PruV4.png",
+                    solutionImage: "https://i.imgur.com/d7PruV4.png",
+                    options: ["A) 6", "B) 8", "C) 10", "D) 12"],
+                    correctAnswer: "C"
+                },
+                {
+                    id: 7,
+                    image: "https://i.imgur.com/d7PruV4.png",
+                    solutionImage: "https://i.imgur.com/d7PruV4.png",
+                    options: ["A) 1/2", "B) 1/3", "C) 1/4", "D) 1/6"],
+                    correctAnswer: "D"
+                },
+                {
+                    id: 8,
+                    image: "https://i.imgur.com/d7PruV4.png",
+                    solutionImage: "https://i.imgur.com/d7PruV4.png",
+                    options: ["A) 12", "B) 15", "C) 18", "D) 21"],
+                    correctAnswer: "B"
+                }
+            ];
+
+            // Kayıtlı verileri yükle
+            loadSavedData();
+
+            // Optik formu oluştur
+            createOpticalForm();
+
+            // İlk soruyu yükle
+            loadQuestion(currentQuestion);
+
+            // Optik formu oluşturma fonksiyonu
+            function createOpticalForm() {
+                opticalFormGrid.innerHTML = '';
+                
+                for (let i = 1; i <= totalQuestionsCount; i++) {
+                    const opticalFormItem = document.createElement('div');
+                    opticalFormItem.className = 'optical-form-item';
+                    opticalFormItem.dataset.question = i;
+                    
+                    opticalFormItem.innerHTML = `
+                        <div class="optical-form-question-number">Soru ${i}</div>
+                        <div class="optical-form-options">
+                            <button class="optical-option" data-option="A">A</button>
+                            <button class="optical-option" data-option="B">B</button>
+                            <button class="optical-option" data-option="C">C</button>
+                            <button class="optical-option" data-option="D">D</button>
+                        </div>
+                    `;
+                    
+                    // Optik formdaki soru kutusuna tıklama olayını ekle
+                    opticalFormItem.addEventListener('click', function(e) {
+                        // Sadece soru kutusuna tıklanırsa (şıklara değil)
+                        if (!e.target.classList.contains('optical-option')) {
+                            const questionNum = parseInt(this.dataset.question);
+                            currentQuestion = questionNum;
+                            loadQuestion(currentQuestion);
+                        }
+                    });
+                    
+                    opticalFormGrid.appendChild(opticalFormItem);
+                }
+                
+                // Optik formu güncelle
+                updateOpticalForm();
+            }
+
+            // Optik formdaki şık seçimi - DEVRE DIŞI BIRAKILDI
+            // Şıklara tıklanınca sadece soruya geçiş yapılacak, cevap işaretlenmeyecek
+
+            // Optik formu güncelle
+            function updateOpticalForm() {
+                const opticalFormItems = opticalFormGrid.querySelectorAll('.optical-form-item');
+                
+                opticalFormItems.forEach(item => {
+                    const questionNumber = parseInt(item.dataset.question);
+                    const userAnswer = userAnswers[questionNumber - 1];
+                    
+                    // Mevcut soruyu vurgula
+                    if (questionNumber === currentQuestion) {
+                        item.classList.add('current');
+                    } else {
+                        item.classList.remove('current');
+                    }
+                    
+                    // Şıkları güncelle - SEÇİLİ ŞIK MAVİ RENK
+                    const opticalOptions = item.querySelectorAll('.optical-option');
+                    opticalOptions.forEach(option => {
+                        option.classList.remove('selected');
+                        
+                        if (userAnswer === option.dataset.option) {
+                            option.classList.add('selected');
+                        }
+                    });
+                });
+            }
+
+            // Kayıtlı verileri yükleme fonksiyonu
+            function loadSavedData() {
+                const savedUserAnswers = localStorage.getItem(STORAGE_KEYS.USER_ANSWERS);
+                const savedSolvedQuestions = localStorage.getItem(STORAGE_KEYS.SOLVED_QUESTIONS);
+                const savedCorrectCount = localStorage.getItem(STORAGE_KEYS.CORRECT_COUNT);
+                const savedIncorrectCount = localStorage.getItem(STORAGE_KEYS.INCORRECT_COUNT);
+                
+                if (savedUserAnswers) {
+                    userAnswers = JSON.parse(savedUserAnswers);
+                }
+                
+                if (savedSolvedQuestions) {
+                    solvedQuestions = parseInt(savedSolvedQuestions);
+                }
+                
+                // Eğer sınav tamamlanmışsa, uyarı göster
+                const examCompleted = localStorage.getItem(STORAGE_KEYS.EXAM_COMPLETED);
+                if (examCompleted === 'true') {
+                    showExamCompletedAlert();
+                }
+            }
+
+            // Sınav tamamlandı uyarısı
+            function showExamCompletedAlert() {
+                const alertHTML = `
+                    <div class="exam-completed-alert">
+                        <div class="alert-content">
+                            <h3>Test Daha Önce Tamamlandı</h3>
+                            <p>Bu testi daha önce tamamladınız. Analiz sayfasını görüntülemek veya testi sıfırlamak istiyor musunuz?</p>
+                            <div class="alert-actions">
+                                <button class="nav-btn" id="showAnalysisAlertBtn">Analizi Göster</button>
+                                <button class="finish-btn" id="resetExamBtn">Testi Sıfırla</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.insertAdjacentHTML('beforeend', alertHTML);
+                
+                document.getElementById('showAnalysisAlertBtn').addEventListener('click', function() {
+                    document.querySelector('.exam-completed-alert').remove();
+                    showAnalysis();
+                });
+                
+                document.getElementById('resetExamBtn').addEventListener('click', function() {
+                    if (confirm('Testi sıfırlamak istediğinizden emin misiniz? Tüm verileriniz silinecek.')) {
+                        resetExamData();
+                        document.querySelector('.exam-completed-alert').remove();
+                        location.reload();
+                    }
+                });
+            }
+
+            // Sınav verilerini sıfırlama
+            function resetExamData() {
+                localStorage.removeItem(STORAGE_KEYS.USER_ANSWERS);
+                localStorage.removeItem(STORAGE_KEYS.SOLVED_QUESTIONS);
+                localStorage.removeItem(STORAGE_KEYS.EXAM_COMPLETED);
+                localStorage.removeItem(STORAGE_KEYS.CORRECT_COUNT);
+                localStorage.removeItem(STORAGE_KEYS.INCORRECT_COUNT);
+            }
+
+            // Verileri kaydetme fonksiyonu
+            function saveData() {
+                localStorage.setItem(STORAGE_KEYS.USER_ANSWERS, JSON.stringify(userAnswers));
+                localStorage.setItem(STORAGE_KEYS.SOLVED_QUESTIONS, solvedQuestions.toString());
+                
+                // Doğru ve yanlış sayılarını hesapla
+                let correctCount = 0;
+                let incorrectCount = 0;
+                
+                userAnswers.forEach((answer, index) => {
+                    if (answer !== null) {
+                        if (answer === questions[index].correctAnswer) {
+                            correctCount++;
+                        } else {
+                            incorrectCount++;
+                        }
+                    }
+                });
+                
+                localStorage.setItem(STORAGE_KEYS.CORRECT_COUNT, correctCount.toString());
+                localStorage.setItem(STORAGE_KEYS.INCORRECT_COUNT, incorrectCount.toString());
+            }
+
+            // Soru yükleme fonksiyonu
+            function loadQuestion(questionNumber) {
+                const question = questions.find(q => q.id === questionNumber);
+                if (!question) return;
+
+                // Görseli yükle
+                questionImage.src = question.image;
+                questionImage.alt = `Soru ${questionNumber} görseli`;
+
+                // Seçenekleri yükle
+                optionsContainer.innerHTML = '';
+                question.options.forEach((option, index) => {
+                    const optionElement = document.createElement('button');
+                    optionElement.className = 'option';
+                    optionElement.textContent = option;
+                    optionElement.dataset.option = String.fromCharCode(65 + index); // A, B, C, D
+                    
+                    // Eğer bu soru daha önce cevaplandıysa, durumu göster
+                    if (userAnswers[questionNumber - 1] !== null) {
+                        if (userAnswers[questionNumber - 1] === optionElement.dataset.option) {
+                            if (userAnswers[questionNumber - 1] === question.correctAnswer) {
+                                optionElement.classList.add('correct');
+                            } else {
+                                optionElement.classList.add('incorrect');
+                            }
+                        } else if (optionElement.dataset.option === question.correctAnswer) {
+                            optionElement.classList.add('correct');
+                        }
+                        optionElement.disabled = true;
+                        
+                        // Sadece doğru şıkta çözüm butonunu ekle
+                        if (optionElement.dataset.option === question.correctAnswer) {
+                            addSolutionButton(optionElement, questionNumber);
+                        }
+                    }
+                    
+                    optionElement.addEventListener('click', function() {
+                        selectOption(optionElement, questionNumber);
+                    });
+                    
+                    optionsContainer.appendChild(optionElement);
+                });
+
+                // İlerlemeyi güncelle
+                updateProgress();
+                
+                // Navigation butonlarını güncelle
+                updateNavigationButtons();
+                
+                // Optik formu güncelle
+                updateOpticalForm();
+            }
+
+            // Seçenek seçme fonksiyonu
+            function selectOption(optionElement, questionNumber) {
+                if (userAnswers[questionNumber - 1] !== null) return;
+                
+                const question = questions.find(q => q.id === questionNumber);
+                const selectedOption = optionElement.dataset.option;
+                
+                // Tüm seçenekleri devre dışı bırak
+                const allOptions = optionsContainer.querySelectorAll('.option');
+                allOptions.forEach(opt => {
+                    opt.disabled = true;
+                });
+                
+                // Seçilen seçeneği işaretle
+                if (selectedOption === question.correctAnswer) {
+                    optionElement.classList.add('correct');
+                    solvedQuestions++;
+                    
+                    // Doğru cevap: sadece seçilen şıkta çözüm butonunu ekle
+                    addSolutionButton(optionElement, questionNumber);
+                } else {
+                    optionElement.classList.add('incorrect');
+                    
+                    // Doğru cevabı göster
+                    let correctOptionElement;
+                    allOptions.forEach(opt => {
+                        if (opt.dataset.option === question.correctAnswer) {
+                            opt.classList.add('correct');
+                            correctOptionElement = opt;
+                        }
+                    });
+                    
+                    // Yanlış cevap: sadece doğru şıkta çözüm butonunu ekle
+                    if (correctOptionElement) {
+                        addSolutionButton(correctOptionElement, questionNumber);
+                    }
+                    
+                    // Yanlış cevap: 0.7 saniye sonra çözümü otomatik göster
+                    setTimeout(() => {
+                        showSolution(questionNumber);
+                    }, 700);
+                }
+                
+                // Kullanıcı cevabını kaydet
+                userAnswers[questionNumber - 1] = selectedOption;
+                
+                // Verileri kaydet
+                saveData();
+                
+                // İlerlemeyi güncelle
+                updateProgress();
+                
+                // Optik formu güncelle
+                updateOpticalForm();
+            }
+
+            // Çözüm butonu ekleme fonksiyonu
+            function addSolutionButton(optionElement, questionNumber) {
+                // Eğer buton zaten varsa, tekrar ekleme
+                if (optionElement.querySelector('.show-solution-btn')) {
+                    return;
+                }
+                
+                const solutionBtn = document.createElement('button');
+                solutionBtn.className = 'show-solution-btn';
+                solutionBtn.textContent = 'Çözümü Göster';
+                solutionBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showSolution(questionNumber);
+                });
+                
+                optionElement.appendChild(solutionBtn);
+            }
+
+            // Çözümü göster
+            function showSolution(questionNumber) {
+                const question = questions.find(q => q.id === questionNumber);
+                
+                // Çözüm resmini yükle
+                solutionImage.src = question.solutionImage;
+                solutionImage.alt = `Soru ${questionNumber} çözümü`;
+                
+                modalOverlay.style.display = 'flex';
+                document.body.style.overflow = 'hidden'; // Sayfa kaydırmayı engelle
+            }
+
+            // Çözümü kapat
+            function closeSolution() {
+                modalOverlay.style.display = 'none';
+                document.body.style.overflow = 'auto'; // Sayfa kaydırmayı geri aç
+            }
+
+            // Çarpı butonuna tıklama olayını ekle
+            closeSolutionBtn.addEventListener('click', closeSolution);
+
+            // Soru inceleme modalını kapat
+            function closeQuestionReview() {
+                questionReviewOverlay.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+
+            // Kapat butonuna tıklama
+            closeQuestionReviewBtn.addEventListener('click', closeQuestionReview);
+
+            // ESC tuşuna basınca kapat
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape' && modalOverlay.style.display === 'flex') {
+                    closeSolution();
+                }
+                if (event.key === 'Escape' && questionReviewOverlay.style.display === 'flex') {
+                    closeQuestionReview();
+                }
+            });
+
+            // Önceki/Sonraki butonları
+            prevBtn.addEventListener('click', function() {
+                if (currentQuestion > 1) {
+                    currentQuestion--;
+                    loadQuestion(currentQuestion);
+                }
+            });
+
+            nextBtn.addEventListener('click', function() {
+                if (currentQuestion < totalQuestionsCount) {
+                    currentQuestion++;
+                    loadQuestion(currentQuestion);
+                }
+            });
+
+            // Sınavı bitir
+            function finishExam() {
+                const confirmation = confirm(`${solvedQuestions} soruyu doğru cevapladınız. Sınavı bitirmek istediğinizden emin misiniz?`);
+                if (confirmation) {
+                    // Sınav tamamlandı olarak işaretle
+                    localStorage.setItem(STORAGE_KEYS.EXAM_COMPLETED, 'true');
+                    saveData();
+                    showAnalysis();
+                }
+            }
+
+            // Sınavı bitir butonu
+            finishBtn.addEventListener('click', finishExam);
+
+            // Analiz sayfasını göster
+            function showAnalysis() {
+                // Normal arayüzü gizle
+                document.querySelector('.content-wrapper').style.display = 'none';
+                document.querySelector('.navigation').style.display = 'none';
+                
+                // Analiz sayfasını göster
+                analysisContainer.style.display = 'block';
+                
+                // Analiz modunu aktif et
+                isAnalysisMode = true;
+                
+                // Analize geri dön butonunu gizle
+                backToAnalysisBtn.style.display = 'none';
+                
+                // İstatistikleri hesapla
+                let correctCount = 0;
+                let incorrectCount = 0;
+                
+                userAnswers.forEach((answer, index) => {
+                    if (answer !== null) {
+                        if (answer === questions[index].correctAnswer) {
+                            correctCount++;
+                        } else {
+                            incorrectCount++;
+                        }
+                    }
+                });
+                
+                // Başarı oranını hesapla (bir ondalık haneli)
+                const successRate = ((correctCount / totalQuestionsCount) * 100).toFixed(1);
+                
+                // İstatistikleri güncelle
+                correctCountElement.textContent = correctCount;
+                incorrectCountElement.textContent = incorrectCount;
+                totalCountElement.textContent = totalQuestionsCount;
+                
+                // Daire grafiği güncelle
+                circleChartValue.textContent = `${successRate}%`;
+                // Daire grafiğin doluluk oranını ayarla
+                circleChartProgress.style.setProperty('--progress', `${successRate}%`);
+                
+                // Analiz grid'ini oluştur
+                analysisGrid.innerHTML = '';
+                
+                questions.forEach((question, index) => {
+                    const userAnswer = userAnswers[index];
+                    const isCorrect = userAnswer === question.correctAnswer;
+                    const isAnswered = userAnswer !== null;
+                    
+                    const analysisItem = document.createElement('div');
+                    analysisItem.className = 'analysis-question-item';
+                    
+                    if (isAnswered) {
+                        if (isCorrect) {
+                            analysisItem.classList.add('correct');
+                        } else {
+                            analysisItem.classList.add('incorrect');
+                        }
+                    }
+                    
+                    analysisItem.innerHTML = `
+                        <div class="analysis-question-number">Soru ${question.id}</div>
+                        <img src="${question.image}" alt="Soru ${question.id} görseli" class="analysis-question-image">
+                        <div class="analysis-question-status">${isAnswered ? (isCorrect ? 'Doğru' : 'Yanlış') : 'Cevaplanmadı'}</div>
+                    `;
+                    
+                    // 1. İSTEK: Analiz sayfasındaki "Çözümü Göster" butonları kaldırıldı
+                    // Buton ekleme kodu tamamen kaldırıldı
+                    
+                    // Tek tıklama ile soruyu inceleme modalını aç
+                    analysisItem.addEventListener('click', function() {
+                        showQuestionReview(question.id);
+                    });
+                    
+                    analysisGrid.appendChild(analysisItem);
+                });
+            }
+
+            // Soru inceleme modalını göster
+            function showQuestionReview(questionNumber) {
+                const question = questions.find(q => q.id === questionNumber);
+                if (!question) return;
+
+                // Görseli yükle
+                questionReviewImage.src = question.image;
+                questionReviewImage.alt = `Soru ${questionNumber} görseli`;
+
+                // Seçenekleri yükle
+                questionReviewOptions.innerHTML = '';
+                question.options.forEach((option, index) => {
+                    const optionElement = document.createElement('div');
+                    optionElement.className = 'question-review-option';
+                    optionElement.textContent = option;
+                    optionElement.dataset.option = String.fromCharCode(65 + index); // A, B, C, D
+                    
+                    // Kullanıcı cevabını ve doğru cevabı işaretle
+                    const userAnswer = userAnswers[questionNumber - 1];
+                    if (userAnswer !== null) {
+                        if (userAnswer === optionElement.dataset.option) {
+                            if (userAnswer === question.correctAnswer) {
+                                optionElement.classList.add('correct');
+                            } else {
+                                optionElement.classList.add('incorrect');
+                            }
+                        } else if (optionElement.dataset.option === question.correctAnswer) {
+                            optionElement.classList.add('correct');
+                        }
+                    }
+                    
+                    // 2. İSTEK: Her zaman doğru şıkta çözüm butonunu ekle (boş sorular dahil)
+                    if (optionElement.dataset.option === question.correctAnswer) {
+                        const solutionBtn = document.createElement('button');
+                        solutionBtn.className = 'question-review-solution-btn';
+                        solutionBtn.textContent = 'Çözümü Göster';
+                        solutionBtn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            closeQuestionReview();
+                            showSolution(questionNumber);
+                        });
+                        optionElement.appendChild(solutionBtn);
+                    }
+                    
+                    questionReviewOptions.appendChild(optionElement);
+                });
+
+                // Modalı göster
+                questionReviewOverlay.style.display = 'flex';
+                document.body.style.overflow = 'hidden'; // Sayfa kaydırmayı engelle
+            }
+
+            // Analiz sayfasından teste dön
+            backToTestBtn.addEventListener('click', function() {
+                analysisContainer.style.display = 'none';
+                document.querySelector('.content-wrapper').style.display = 'grid';
+                document.querySelector('.navigation').style.display = 'flex';
+                backToAnalysisBtn.style.display = 'none';
+                isAnalysisMode = false;
+            });
+
+            // Analiz sayfasını kapat
+            closeAnalysisBtn.addEventListener('click', function() {
+                if (confirm('Sınavı tamamen bitirmek istediğinizden emin misiniz? Sayfa yenilenecek.')) {
+                    location.reload();
+                }
+            });
+
+            // Analize geri dön butonu
+            backToAnalysisBtn.addEventListener('click', function() {
+                showAnalysis();
+            });
+
+            // İlerlemeyi güncelle
+            function updateProgress() {
+                solvedCount.textContent = solvedQuestions;
+                const percent = Math.round((solvedQuestions / totalQuestionsCount) * 100);
+                progressPercent.textContent = percent + '%';
+            }
+
+            // Navigation butonlarını güncelle
+            function updateNavigationButtons() {
+                prevBtn.disabled = currentQuestion === 1;
+                nextBtn.disabled = currentQuestion === totalQuestionsCount;
+            }
+
+            // İlk yükleme
+            updateProgress();
+            updateNavigationButtons();
+        });
+    </script>
+</body>
+</html>
